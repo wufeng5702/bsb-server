@@ -23,24 +23,22 @@ services:
     restart: unless-stopped
     command: [redis-server, --save, "", --appendonly, "no"]
   server:
-    build:
-      context: .
-      dockerfile: docker/Dockerfile
-      args:
-        GIT_COMMIT: ${BSB_GIT_COMMIT:-local}
-    image: ${BSB_IMAGE:-bsb-server:mirror}
+    image: ${BSB_IMAGE:?set BSB_IMAGE to the verified CI image tag or digest}
     restart: unless-stopped
     depends_on:
       database:
         condition: service_healthy
       redis:
         condition: service_started
+    env_file:
+      - path: ${BSB_ENV_PATH:-./.env}
+        required: false
     environment:
       NODE_ENV: production
       TZ: Asia/Shanghai
       mode: ${BSB_MODE:-mirror}
-      mirror_enabled: ${MIRROR_ENABLED:-true}
-      mirror_backupOnStartup: ${MIRROR_BACKUP_ON_STARTUP:-true}
+      mirror_enabled: ${MIRROR_ENABLED:-${mirror_enabled:-true}}
+      mirror_backupOnStartup: ${MIRROR_BACKUP_ON_STARTUP:-${mirror_backupOnStartup:-true}}
       port: "9876"
       postgres_host: database
       postgres_user: bsb
@@ -49,18 +47,18 @@ services:
       redis_enabled: "true"
       redis_socket_host: redis
       redis_socket_port: "6379"
-      mirror_primaryURL: ${MIRROR_PRIMARY_URL:-}
-      mirror_publicURL: ${MIRROR_PUBLIC_URL:?set MIRROR_PUBLIC_URL}
-      mirror_name: ${MIRROR_NAME:-Mirror}
-      mirror_token: ${MIRROR_TOKEN:-}
-      mirror_requireAuth: ${MIRROR_REQUIRE_AUTH:-true}
-      mirror_directoryEnabled: ${MIRROR_DIRECTORY_ENABLED:-true}
+      mirror_primaryURL: ${MIRROR_PRIMARY_URL:-${mirror_primaryURL:-}}
+      mirror_publicURL: ${MIRROR_PUBLIC_URL:-${mirror_publicURL:?set MIRROR_PUBLIC_URL}}
+      mirror_name: ${MIRROR_NAME:-${mirror_name:-Mirror}}
+      mirror_token: ${MIRROR_TOKEN:-${mirror_token:-}}
+      mirror_requireAuth: ${MIRROR_REQUIRE_AUTH:-${mirror_requireAuth:-true}}
+      mirror_directoryEnabled: ${MIRROR_DIRECTORY_ENABLED:-${mirror_directoryEnabled:-true}}
       mirror_stateDirectory: /var/lib/bsb/node
       mirror_backupDirectory: /var/lib/bsb/backups
     ports:
       - "127.0.0.1:${BSB_PORT:-9876}:9876"
     volumes:
-      - ${BSB_CONFIG_PATH:?set BSB_CONFIG_PATH to the local mirror config}:/usr/src/app/config.json:ro
+      - ${BSB_CONFIG_PATH:?set BSB_CONFIG_PATH to the local mirror config}:/usr/src/app/config.json5:ro
       - node-state:/var/lib/bsb/node
       - backups:/var/lib/bsb/backups
       - cid-cache:/usr/src/app/databases/cache/cid
