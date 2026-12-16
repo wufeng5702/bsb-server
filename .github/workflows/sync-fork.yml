@@ -23,4 +23,5 @@ jobs:
       - name: Sync fork with upstream via rebase
         uses: wufeng5702/actions-sync-upstream@main
         with:
+          default_branch: golang
           token: ${{ steps.app-token.outputs.token }}
